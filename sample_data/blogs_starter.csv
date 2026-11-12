@@ -1,0 +1,11 @@
+post_id,title,body,tags
+1,Python API Security,Learn how to secure a Python API with authentication and secure coding practices,Python|API Development|Application Security
+2,Machine Learning Basics,An introduction to machine learning classification models and training data,Machine Learning|Python|Data Science
+3,Streamlit Dashboard,Build a simple data dashboard in Python using Streamlit components and charts,Python|Data Visualization|Web Development
+4,Application Security Guide,Common techniques for protecting web applications from security vulnerabilities,Application Security|Web Development
+5,Data Analysis with Pandas,Use pandas to clean tabular data and calculate useful statistics,Data Science|Python|Data Analysis
+6,REST API Development,Design endpoints and request responses for a REST API application,API Development|Web Development
+7,Deep Learning Introduction,Neural networks and deep learning models for image and text tasks,Deep Learning|Machine Learning
+8,Python Data Visualization,Create charts and plots from datasets using Python libraries,Python|Data Visualization|Data Science
+9,Secure Web Applications,Practical application security controls for modern web applications,Application Security|Web Development
+10,Classification with Logistic Regression,Train a classification model using TF-IDF features and logistic regression,Machine Learning|Data Science|NLP

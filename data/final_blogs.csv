@@ -1,0 +1,31 @@
+post_id,title,body,tags
+POST-101,Python Data Analysis with Pandas,Learn how to clean tabular datasets filter rows group columns and compute summary statistics using Python and Pandas.,Python|Data Analysis|Data Science
+POST-102,Introduction to Machine Learning Algorithms,Supervised and unsupervised machine learning models learn patterns from historical data to make accurate predictions.,Machine Learning|Data Science
+POST-103,Natural Language Processing with Tokenization,Natural language processing pipelines clean raw text tokenize sentences and extract meaningful linguistic features.,NLP|Machine Learning|Python
+POST-104,Deep Learning Neural Networks for Images,Convolutional neural networks use multiple hidden layers and backpropagation to classify visual images accurately.,Deep Learning|Machine Learning
+POST-105,Building REST APIs with Python and FastAPI,Modern API development uses JSON payloads HTTP status codes and clean endpoints for backend service integration.,API Development|Web Development|Python
+POST-106,Securing Web Applications Against XSS and CSRF,Application security requires input sanitization authentication tokens encryption and protection against common web vulnerabilities.,Application Security|Web Development
+POST-107,Interactive Data Visualization Dashboards,Effective data visualization transforms complex tables into clear bar charts line plots and visual storytelling dashboards.,Data Visualization|Data Analysis|Data Science
+POST-108,Frontend and Backend Web Development Basics,Full stack web development combines responsive HTML CSS interfaces with scalable server side routing and databases.,Web Development|API Development
+POST-109,Text Embeddings and Semantic Search in NLP,Semantic embeddings represent sentences as dense numerical vectors so search systems match documents by conceptual meaning.,NLP|Deep Learning|Data Science
+POST-110,Exploratory Data Analysis Best Practices,Exploratory data analysis uncovers missing values outliers correlations and distributions before training predictive models.,Data Analysis|Data Science|Data Visualization
+POST-111,Training Classification Models in Scikit-Learn,Python developers use scikit-learn pipelines cross validation and logistic regression for multi-label text classification.,Python|Machine Learning|NLP
+POST-112,API Authentication with OAuth2 and JWT,Protecting REST endpoints with JSON Web Tokens and OAuth2 scopes prevents unauthorized access in distributed web systems.,API Development|Application Security|Web Development
+POST-113,Visualizing Time Series Trends in Python,Matplotlib and Seaborn allow analysts to plot seasonal trends moving averages and confidence intervals clearly.,Python|Data Visualization|Data Analysis
+POST-114,Transfer Learning with Pretrained Transformers,Fine-tuning pretrained deep learning language models improves text classification accuracy on domain specific datasets.,Deep Learning|NLP|Machine Learning
+POST-115,SQL and Python Workflows for Business Analytics,Combining relational database queries with Python scripts streamlines automated reporting and key performance metrics.,Python|Data Analysis
+POST-116,Secure Password Hashing and Encryption Standards,Application security engineers implement bcrypt hashing TLS encryption and strict access controls to safeguard user data.,Application Security|Python
+POST-117,Designing Scalable Microservice APIs,RESTful API architecture emphasizes stateless requests rate limiting schema validation and reliable JSON responses.,API Development|Web Development
+POST-118,Feature Engineering for Tabular Machine Learning,Creating interaction terms encoding categorical variables and scaling numerical features boosts model predictive power.,Machine Learning|Data Science|Data Analysis
+POST-119,Sentiment Analysis on Customer Reviews,NLP classifiers analyze customer feedback polarity using TF-IDF vectors and semantic similarity scoring.,NLP|Data Science|Python
+POST-120,Building Responsive Web Apps with Modern Frameworks,Web development teams optimize page load speed component reuse and accessible user interface layouts.,Web Development
+POST-121,Recurrent and Transformer Architectures in Deep Learning,Deep neural architectures process sequential text and long range dependencies for translation and summarization.,Deep Learning|NLP
+POST-122,Automated Statistical Hypothesis Testing in Python,Data scientists run t-tests chi-square tests and p-value evaluations in Python to validate experimental results.,Data Science|Data Analysis|Python
+POST-123,Preventing SQL Injection in Backend Services,Parameterized database queries and strict input validation eliminate injection vulnerabilities in web applications.,Application Security|API Development|Web Development
+POST-124,Creating Executive Charts for Data Storytelling,Choosing appropriate color scales annotations and chart types ensures stakeholders interpret analytics accurately.,Data Visualization|Data Science
+POST-125,Model Evaluation Metrics Precision Recall and F1,Evaluating multi-label classifiers requires micro and macro averaged precision recall and F1 scores across all tags.,Machine Learning|Data Science
+POST-126,Web Scraping and Text Cleaning with Python,Python scripts parse HTML documents remove markup noise and structure clean text corpora for downstream analytics.,Python|NLP|Data Analysis
+POST-127,GraphQL vs REST for Modern API Development,Comparing flexible query schemas against traditional resource endpoints helps teams design efficient web APIs.,API Development|Web Development
+POST-128,Threat Modeling and Vulnerability Scanning,Proactive application security integrates automated dependency audits threat modeling and secure coding reviews.,Application Security
+POST-129,Dimensionality Reduction with SVD and PCA,Matrix factorization and principal component analysis compress high dimensional features into dense latent representations.,Machine Learning|Data Science|NLP
+POST-130,Deploying Interactive Machine Learning Dashboards,Web interfaces allow human editors to review model confidence scores accept suggestions and export structured results.,Web Development|Machine Learning|Data Visualization
