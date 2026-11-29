@@ -1,64 +1,116 @@
 import pandas as pd
 import numpy as np
+import joblib
+from sentence_transformers import SentenceTransformer
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import MultiLabelBinarizer
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.multiclass import OneVsRestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.decomposition import TruncatedSVD
-from sklearn.metrics.pairwise import cosine_similarity
+from sklearn.multiclass import OneVsRestClassifier
+from sklearn.preprocessing import MultiLabelBinarizer
 from sklearn.metrics import precision_score, recall_score, f1_score
-import joblib, os
+from sklearn.metrics.pairwise import cosine_similarity
 
 df = pd.read_csv("data/final_blogs.csv")
 df["text"] = df["title"].fillna("") + " " + df["body"].fillna("")
-df["tag_list"] = df["tags"].fillna("").apply(lambda x: [t.strip() for t in x.split("|") if t.strip()])
+df["tag_list"] = df["tags"].fillna("").apply(
+    lambda x: [t.strip() for t in x.split("|")]
+)
 
 mlb = MultiLabelBinarizer()
 Y = mlb.fit_transform(df["tag_list"])
-tag_names = list(mlb.classes_)
 
-X_train, X_test, Y_train, Y_test = train_test_split(df["text"], Y, test_size=0.3, random_state=42)
+train_idx, test_idx = train_test_split(
+    np.arange(len(df)), test_size=0.25, random_state=42
+)
 
-# Model 1: TF-IDF + Logistic Regression
-tfidf = TfidfVectorizer(stop_words="english", ngram_range=(1, 2))
-X_tr_tf = tfidf.fit_transform(X_train)
-X_te_tf = tfidf.transform(X_test)
-clf_tf = OneVsRestClassifier(LogisticRegression(max_iter=1000))
-clf_tf.fit(X_tr_tf, Y_train)
-Y_pred_tf = (clf_tf.predict_proba(X_te_tf) >= 0.30).astype(int)
+# TF-IDF
+vectorizer = TfidfVectorizer(
+    stop_words="english",
+    ngram_range=(1, 2)
+)
 
-# Model 2: Semantic LSA Embeddings + Cosine Similarity
-TAG_DESC = {
-    "Python": "Python programming scripting pandas scikit-learn functions syntax",
-    "Machine Learning": "Machine learning supervised unsupervised models training classification",
-    "Data Science": "Data science analytics statistical modeling insights exploration",
-    "Data Analysis": "Data analysis cleaning tabular datasets pandas SQL reporting",
-    "NLP": "Natural language processing text tokenization embeddings sentiment",
-    "Deep Learning": "Deep learning neural networks layers transformers backpropagation",
-    "Web Development": "Web development frontend backend HTML CSS responsive interfaces",
-    "API Development": "API development REST GraphQL endpoints HTTP JSON integration",
-    "Application Security": "Application security authentication encryption vulnerabilities XSS injection",
-    "Data Visualization": "Data visualization charts plots graphs dashboards storytelling"
-}
-svd = TruncatedSVD(n_components=10, random_state=42)
-X_tr_sem = svd.fit_transform(X_tr_tf)
-X_te_sem = svd.transform(X_te_tf)
-tag_sem = svd.transform(tfidf.transform([TAG_DESC[t] for t in tag_names]))
-Y_pred_sem = (cosine_similarity(X_te_sem, tag_sem) >= 0.35).astype(int)
+X = vectorizer.fit_transform(df["text"])
+clf = OneVsRestClassifier(
+    LogisticRegression(max_iter=1000)
+)
+clf.fit(X[train_idx], Y[train_idx])
 
-# Save updated models
-os.makedirs("models", exist_ok=True)
-joblib.dump(clf_tf, "models/tfidf_multilabel.joblib")
-joblib.dump(tfidf, "models/tfidf_vectorizer.joblib")
-joblib.dump(mlb, "models/tag_binarizer.joblib")
-joblib.dump({"vectorizer": tfidf, "svd": svd, "tag_names": tag_names, "tag_semantic": tag_sem}, "models/semantic_lsa.joblib")
+tfidf_pred = clf.predict(X[test_idx])
 
-print("\n=== FINAL MODEL COMPARISON (data/final_blogs.csv) ===")
-print(f"{'Metric':<18} | {'TF-IDF Model':<14} | {'Semantic Model':<14}")
-print("-" * 52)
-for name, avg in [("Micro Precision", "micro"), ("Micro Recall", "micro"), ("Micro F1", "micro"), ("Macro F1", "macro")]:
-    fn = precision_score if "Precision" in name else (recall_score if "Recall" in name else f1_score)
-    s_tf = fn(Y_test, Y_pred_tf, average=avg, zero_division=0)
-    s_sem = fn(Y_test, Y_pred_sem, average=avg, zero_division=0)
-    print(f"{name:<18} | {s_tf:<14.4f} | {s_sem:<14.4f}")
+# Sentence Transformer
+model = SentenceTransformer("all-MiniLM-L6-v2")
+
+embeddings = model.encode(
+    df["text"].tolist(),
+    normalize_embeddings=True
+)
+
+prototypes = []
+
+for tag in mlb.classes_:
+    ids = [
+        i for i in train_idx
+        if tag in df.iloc[i]["tag_list"]
+    ]
+    prototypes.append(
+        embeddings[ids].mean(axis=0)
+    )
+
+prototypes = np.array(prototypes)
+
+prototypes = prototypes / np.maximum(
+    np.linalg.norm(prototypes, axis=1, keepdims=True),
+    1e-12
+)
+
+scores = cosine_similarity(
+    embeddings[test_idx],
+    prototypes
+)
+
+semantic_pred = (scores >= 0.30).astype(int)
+
+
+def metrics(y_true, y_pred):
+    return [
+        precision_score(
+            y_true, y_pred,
+            average="micro",
+            zero_division=0
+        ),
+        recall_score(
+            y_true, y_pred,
+            average="micro",
+            zero_division=0
+        ),
+        f1_score(
+            y_true, y_pred,
+            average="micro",
+            zero_division=0
+        ),
+        f1_score(
+            y_true, y_pred,
+            average="macro",
+            zero_division=0
+        )
+    ]
+
+
+tfidf = metrics(Y[test_idx], tfidf_pred)
+semantic = metrics(Y[test_idx], semantic_pred)
+
+print("\n=== FINAL MODEL COMPARISON ===")
+print("Metric          | TF-IDF | Sentence Transformer")
+print("-----------------------------------------------")
+
+names = [
+    "Micro Precision",
+    "Micro Recall",
+    "Micro F1",
+    "Macro F1"
+]
+
+for name, a, b in zip(names, tfidf, semantic):
+    print(
+        f"{name:<16}| {a:.4f} | {b:.4f}"
+    )

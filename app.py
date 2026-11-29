@@ -1,62 +1,116 @@
-import streamlit as st
 import pandas as pd
+import numpy as np
 import joblib
-from datetime import datetime
+from sentence_transformers import SentenceTransformer
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.multiclass import OneVsRestClassifier
+from sklearn.preprocessing import MultiLabelBinarizer
+from sklearn.metrics import precision_score, recall_score, f1_score
 from sklearn.metrics.pairwise import cosine_similarity
 
-st.set_page_config(page_title="AI Blog Tagging System", layout="wide")
-st.title("Automated Content Tagging for Blogs")
-st.caption("Model: Semantic (LSA Embeddings) | Human-in-the-Loop Editorial Workflow")
+df = pd.read_csv("data/final_blogs.csv")
+df["text"] = df["title"].fillna("") + " " + df["body"].fillna("")
+df["tag_list"] = df["tags"].fillna("").apply(
+    lambda x: [t.strip() for t in x.split("|")]
+)
 
-@st.cache_resource
-def load_semantic():
-    return joblib.load("models/semantic_lsa.joblib")
+mlb = MultiLabelBinarizer()
+Y = mlb.fit_transform(df["tag_list"])
 
-art = load_semantic()
-vectorizer, svd, tag_names, tag_semantic = art["vectorizer"], art["svd"], art["tag_names"], art["tag_semantic"]
+train_idx, test_idx = train_test_split(
+    np.arange(len(df)), test_size=0.25, random_state=42
+)
 
-col1, col2 = st.columns([2, 1])
-with col1:
-    post_id = st.text_input("Post ID", value="POST-001")
-    title = st.text_input("Blog Title", value="Python Data Analysis with Pandas")
-    body = st.text_area(
-        "Blog Article",
-        height=160,
-        value="Python and pandas are widely used for data analysis. This article explains how to clean datasets, calculate statistics, and visualize data using Python."
+# TF-IDF
+vectorizer = TfidfVectorizer(
+    stop_words="english",
+    ngram_range=(1, 2)
+)
+
+X = vectorizer.fit_transform(df["text"])
+clf = OneVsRestClassifier(
+    LogisticRegression(max_iter=1000)
+)
+clf.fit(X[train_idx], Y[train_idx])
+
+tfidf_pred = clf.predict(X[test_idx])
+
+# Sentence Transformer
+model = SentenceTransformer("all-MiniLM-L6-v2")
+
+embeddings = model.encode(
+    df["text"].tolist(),
+    normalize_embeddings=True
+)
+
+prototypes = []
+
+for tag in mlb.classes_:
+    ids = [
+        i for i in train_idx
+        if tag in df.iloc[i]["tag_list"]
+    ]
+    prototypes.append(
+        embeddings[ids].mean(axis=0)
     )
-with col2:
-    threshold = st.slider("Confidence Threshold", 0.10, 0.90, 0.30, 0.05)
-    st.info(f"**Model:** Semantic\n\n**Confidence Threshold:** {threshold:.2f}")
 
-if st.button("Generate Tag Suggestions", type="primary"):
-    text = f"{title} {body}".strip()
-    vec = svd.transform(vectorizer.transform([text]))
-    scores = cosine_similarity(vec, tag_semantic)[0]
-    ranked = sorted(zip(tag_names, scores), key=lambda x: x[1], reverse=True)
-    top5 = [(t, float(s)) for t, s in ranked if s >= threshold][:5]
-    st.session_state["suggestions"] = top5
+prototypes = np.array(prototypes)
 
-if "suggestions" in st.session_state:
-    st.subheader("1. Suggested Tags (Top 5)")
-    accepted = []
-    for tag, score in st.session_state["suggestions"]:
-        if st.checkbox(f"{tag} — {score*100:.1f}%", value=True, key=f"chk_{tag}"):
-            accepted.append(tag)
+prototypes = prototypes / np.maximum(
+    np.linalg.norm(prototypes, axis=1, keepdims=True),
+    1e-12
+)
 
-    st.subheader("2. Editor Review & Final Tags")
-    extra = st.multiselect("Add another approved tag", [t for t in tag_names if t not in accepted])
-    final_tags = accepted + extra
-    status = st.selectbox("Review Status", ["Pending Review", "Reviewed", "Approved"])
+scores = cosine_similarity(
+    embeddings[test_idx],
+    prototypes
+)
 
-    st.subheader("3. Export")
-    export_df = pd.DataFrame([{
-        "post_id": post_id,
-        "title": title,
-        "suggested_tags": "|".join([t for t, _ in st.session_state["suggestions"]]),
-        "suggestion_scores": "|".join([f"{t}:{s:.3f}" for t, s in st.session_state["suggestions"]]),
-        "final_tags": "|".join(final_tags),
-        "review_status": status,
-        "reviewed_at": datetime.now().isoformat(timespec="seconds")
-    }])
-    st.dataframe(export_df, use_container_width=True)
-    st.download_button("Download CSV", export_df.to_csv(index=False), "blog_tagging_results.csv", "text/csv")
+semantic_pred = (scores >= 0.30).astype(int)
+
+
+def metrics(y_true, y_pred):
+    return [
+        precision_score(
+            y_true, y_pred,
+            average="micro",
+            zero_division=0
+        ),
+        recall_score(
+            y_true, y_pred,
+            average="micro",
+            zero_division=0
+        ),
+        f1_score(
+            y_true, y_pred,
+            average="micro",
+            zero_division=0
+        ),
+        f1_score(
+            y_true, y_pred,
+            average="macro",
+            zero_division=0
+        )
+    ]
+
+
+tfidf = metrics(Y[test_idx], tfidf_pred)
+semantic = metrics(Y[test_idx], semantic_pred)
+
+print("\n=== FINAL MODEL COMPARISON ===")
+print("Metric          | TF-IDF | Sentence Transformer")
+print("-----------------------------------------------")
+
+names = [
+    "Micro Precision",
+    "Micro Recall",
+    "Micro F1",
+    "Macro F1"
+]
+
+for name, a, b in zip(names, tfidf, semantic):
+    print(
+        f"{name:<16}| {a:.4f} | {b:.4f}"
+    )
