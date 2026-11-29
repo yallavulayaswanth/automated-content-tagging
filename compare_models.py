@@ -35,7 +35,8 @@ clf = OneVsRestClassifier(
 )
 clf.fit(X[train_idx], Y[train_idx])
 
-tfidf_pred = clf.predict(X[test_idx])
+tfidf_scores = clf.predict_proba(X[test_idx])
+tfidf_pred = (tfidf_scores >= 0.30).astype(int)
 
 # Sentence Transformer
 model = SentenceTransformer("all-MiniLM-L6-v2")
